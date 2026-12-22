@@ -1,0 +1,57 @@
+---
+---
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Directory Listing</title>
+</head>
+<body>
+    <ul id="file-list"></ul>
+    <script>
+        // Jekyll (built into GitHub Pages) fills in this list when the site is published
+        const allFiles = [{% for f in site.static_files %}
+            {{ f.path | jsonify }},{% endfor %}
+        ];
+
+        function addItem(text, href) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.textContent = text;
+            a.href = href;
+            li.appendChild(a);
+            document.getElementById('file-list').appendChild(li);
+        }
+
+        const encode = parts => parts.map(encodeURIComponent).join('/');
+
+        function listDirectory() {
+            const current = window.location.hash.slice(1).split('/')
+                .filter(Boolean).map(decodeURIComponent);
+            document.getElementById('file-list').innerHTML = '';
+
+            if (current.length) {
+                const parent = current.slice(0, -1);
+                addItem('.. (Parent Directory)', parent.length ? `#${encode(parent)}/` : '#');
+            }
+
+            const dirs = new Set();
+            const files = [];
+            allFiles.forEach(path => {
+                const parts = path.split('/').filter(Boolean);
+                if (!current.every((p, i) => parts[i] === p)) return;
+                const rest = parts.slice(current.length);
+                if (rest.length > 1) dirs.add(rest[0]);
+                else if (rest.length === 1) files.push(rest[0]);
+            });
+
+            [...dirs].sort().forEach(d => addItem(d + '/', `#${encode([...current, d])}/`));
+            files.sort().forEach(f => addItem(f, encode([...current, f])));
+        }
+
+        window.addEventListener('hashchange', listDirectory);
+        listDirectory();
+    </script>
+</body>
+</html>
